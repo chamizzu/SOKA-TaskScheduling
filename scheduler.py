@@ -1,5 +1,3 @@
-# scheduler.py (Versi diubah untuk menggunakan EDA)
-
 import asyncio
 import httpx
 import time
@@ -10,10 +8,7 @@ import sys
 import os
 from dotenv import load_dotenv
 from collections import namedtuple
-# --- PERUBAHAN 1: Ganti impor dari SHC ke EDA ---
 from eda_algorithm import eda_optimize_schedule
-
-# --- Konfigurasi Lingkungan ---
 
 load_dotenv()
 
@@ -25,14 +20,20 @@ VM_SPECS = {
 }
 
 VM_PORT = 5000
-DATASET_FILE = 'dataset.txt'
-RESULTS_FILE = 'eda_results.csv' # Nama file hasil diubah
+# [GANTI DATASET DI SINI SETIAP MAU RUN ULANG]
+# Pilih satu nama file di bawah ini:
+# 1. 'dataset_random_stratified.txt'
+# 2. 'dataset_low_high.txt'
+# 3. 'dataset_random.txt'
+
+DATASET_FILE = 'dataset_low_high.txt' 
+
+# Nama hasil otomatis berubah sesuai nama dataset
+RESULTS_FILE = f"result_EDA_{DATASET_FILE.replace('.txt', '.csv')}"
 EDA_ITERATIONS = 500 # Jumlah iterasi disesuaikan untuk EDA
 
 VM = namedtuple('VM', ['name', 'ip', 'cpu_cores', 'ram_gb'])
 Task = namedtuple('Task', ['id', 'name', 'index', 'cpu_load'])
-
-# --- Fungsi Helper & Definisi Task ---
 
 def get_task_load(index: int):
     # Menggunakan rumus yang sama: endpoint^2 * 10000
@@ -66,8 +67,6 @@ def load_tasks(dataset_path: str) -> list[Task]:
     
     print(f"Berhasil memuat {len(tasks)} tugas dari {dataset_path}")
     return tasks
-
-# --- Eksekutor Tugas Asinkron (Tidak Berubah) ---
 
 async def execute_task_on_vm(task: Task, vm: VM, client: httpx.AsyncClient, 
                              vm_semaphore: asyncio.Semaphore, results_list: list):
@@ -126,8 +125,6 @@ async def execute_task_on_vm(task: Task, vm: VM, client: httpx.AsyncClient,
             "finish_time": task_finish_time,
             "wait_time": task_wait_time
         })
-
-# --- Fungsi Paska-Proses & Metrik (Tidak Berubah Signifikan) ---
 
 def write_results_to_csv(results_list: list):
     """Menyimpan hasil eksekusi ke file CSV."""
@@ -230,10 +227,7 @@ def calculate_and_print_metrics(results_list: list, vms: list[VM], total_schedul
     print(f"Imbalance Degree            : {imbalance_degree:.4f}")
     print(f"Resource Utilization (CPU): {resource_utilization:.4%}")
 
-# --- 6. Fungsi Main ---
-
 async def main():
-    # 1. Inisialisasi
     vms = [VM(name, spec['ip'], spec['cpu'], spec['ram_gb']) 
              for name, spec in VM_SPECS.items()]
     
@@ -245,24 +239,18 @@ async def main():
     tasks_dict = {task.id: task for task in tasks}
     vms_dict = {vm.name: vm for vm in vms}
 
-    # 2. Jalankan Algoritma Penjadwalan (EDA)
-    # --- PERUBAHAN 2: Ganti panggilan fungsi ke EDA ---
     best_assignment = eda_optimize_schedule(tasks, vms, EDA_ITERATIONS)
     
     print("\nPenugasan Tugas Terbaik Ditemukan:")
-    # EDA mengembalikan Dict[task_id: vm_name], seperti SHC
     for i in range(min(10, len(best_assignment))): 
         print(f"  - Tugas {i} (Endpoint {tasks_dict[i].index}) -> {best_assignment.get(i)}")
     if len(best_assignment) > 10:
         print("  - ... etc.")
 
-    # 3. Siapkan Eksekusi (Tidak Berubah)
     results_list = []
     
-    # Buat semaphore untuk setiap VM berdasarkan core CPU
     vm_semaphores = {vm.name: asyncio.Semaphore(vm.cpu_cores) for vm in vms}
     
-    # Buat satu HTTP client untuk semua request
     async with httpx.AsyncClient() as client:
         
         # Siapkan semua coroutine tugas
@@ -278,7 +266,7 @@ async def main():
             
         print(f"\nMemulai eksekusi {len(all_task_coroutines)} tugas secara paralel...")
         
-        # 4. Jalankan Semua Tugas dan Ukur Waktu Total
+        # Jalankan Semua Tugas dan Ukur Waktu Total
         schedule_start_time = time.monotonic()
         
         await asyncio.gather(*all_task_coroutines)
@@ -288,7 +276,7 @@ async def main():
         
         print(f"\nSemua eksekusi tugas selesai dalam {total_schedule_time:.4f} detik.")
     
-    # 5. Simpan Hasil dan Hitung Metrik
+    # Simpan Hasil dan Hitung Metrik
     write_results_to_csv(results_list)
     calculate_and_print_metrics(results_list, vms, total_schedule_time)
 
