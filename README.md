@@ -28,6 +28,18 @@ Mensimulasikan 4 VM heterogen dengan jumlah CPU berbeda:
 **2. Scheduler Python (EDA)**
 Mengimplementasikan algoritma EDA untuk menentukan penjadwalan optimal dan mengirimkan hasilnya ke VM untuk dieksekusi.
 
+## Dataset
+
+Pengujian algoritma dilakukan menggunakan tiga pola workload yang mencerminkan skenario dunia nyata:
+
+| Nama Dataset      | Pola Workload                                    | Deskripsi                                             |
+|-------------------|--------------------------------------------------|-------------------------------------------------------|
+| Low-High          | Beban ringan dan berat bergantian secara ekstrem | Menguji algoritma terhadap workload yang tidak merata |
+| Random            | Beban acak tanpa pola                            | Benchmark general dan objektif                        |
+| Random Stratified | Mayoritas tugas ringan, sedikit tugas berat      | Meniru pola trafik realistis (90% ringan, 10% berat)  |
+
+Tujuan dari keberagaman dataset ini adalah untuk mengetahui bagaimana EDA beradaptasi pada kondisi workload yang berbeda dan bagaimana respon distribusi beban terhadap variasi jumlah dan intensitas tugas.
+
 ## Algoritma EDA
 Algoritma ini dirancang untuk mencari solusi optimal dalam memetakan setiap task ke VM yang berbeda-beda kapasitas CPU-nya, sehingga menghasilkan **makespan** sekecil mungkin dengan **distribusi beban yang seimbang**.
 
